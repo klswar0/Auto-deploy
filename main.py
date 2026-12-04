@@ -1,6 +1,14 @@
 import subprocess
 import time
 
+git_url=None
+project_dir="/Users/kl/Volvo-API-playground" #None
+
+PID=None
+started=False
+# TODO: exception for config files for safety and pull safety warnings handling
+# and the pull stuff
+
 def command(cmd, capture_output=True, text=True, check=True):
         res = subprocess.run(
         cmd.split(),
@@ -9,6 +17,36 @@ def command(cmd, capture_output=True, text=True, check=True):
         check=check,
     )
         return res
+
+def start_program():
+    res = subprocess.Popen(
+        ["uv", "run","uvicorn","main:app","--host","0.0.0.0","--port","8000"],
+        cwd=project_dir,
+        # stdout=subprocess.PIPE,
+        # stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+    
+
+def restart_program():
+    if PID is not None:
+        #Kill the current process
+        pass
+    else:
+        #TODO try to search by name and kill it
+        pass
+    start_program()
+    return 0
+
+def pull():
+    # WIP
+    try:
+        res = command("git pull origin main")
+        print(res.stdout)
+    except Exception as e:
+        print(f"An error occurred while pulling: {e}")
+        return 1
     
 
 try:
@@ -23,6 +61,16 @@ except Exception as e:
 
 # git information
 #git remote -v
+res = command("git remote -v")
+print(res.stdout)
+
+for line in res.stdout.splitlines():
+    parts = line.split()
+    if len(parts) == 3 and parts[0] == "origin" and parts[2] == "(fetch)":
+        fetch_url = parts[1]
+        git_url = fetch_url
+        break
+    
 # .auto-deploy
 
 # auto-deply.config
@@ -38,7 +86,15 @@ while True:
     #     text=True,
     #     check=True,
     # ) 
-    res = command("git status")
+    res = command("git rev-list --left-right --count HEAD...@{u}")
+    #TODO: ADD DATES :(
+    if res.stdout.count("0")==2:
+        print("\033[43m\033[32m{date}\033[90m Updtodate\033[0m")
+    else:
+        print("\033[43m\033[31m{date}\033[90m Update available\033[0m")
+        pull()
+        restart_program()
+        
     # res = subprocess.run(
     #     ["git","status"],
     #     capture_output=True,
@@ -46,4 +102,7 @@ while True:
     #     check=True,
     # )
     print(res.stdout)
+    if not started:
+        started=True
+        start_program()
     time.sleep(60)
