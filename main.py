@@ -1,6 +1,8 @@
 import subprocess
 import time
 import os
+import time
+import signal
 
 git_url=None
 project_dir=None #"/Users/kl/Volvo-API-playground" #None
@@ -10,6 +12,9 @@ started=False
 timeout=10
 # TODO: exception for config files for safety and pull safety warnings handling
 # and the pull stuff
+
+def date():
+    return time.strftime("%Y-%m-%d %H:%M:%S")
 
 def command(cmd, capture_output=True, text=True, check=True):
         res = subprocess.run(
@@ -32,7 +37,7 @@ def start_program():
     )
     process = res
     started=True
-    print("\033[43m\033[32m{date}\033[90m Program started\033[0m")
+    print(f"\033[43m\033[32m{date()}\033[90m Program started\033[0m")
 
     
 def Kill_program():
@@ -102,9 +107,9 @@ while True:
     res = command("git rev-list --left-right --count HEAD...@{u}")
     #TODO: ADD DATES :(
     if res.stdout.count("0")==2:
-        print("\033[43m\033[32m{date}\033[90m Updtodate\033[0m")
+        print(f"\033[43m\033[32m{date()}\033[90m Updtodate\033[0m")
     else:
-        print("\033[43m\033[31m{date}\033[90m Update available\033[0m")
+        print(f"\033[43m\033[31m{date()}\033[90m Update available\033[0m")
         pull()
         restart_program()
         
