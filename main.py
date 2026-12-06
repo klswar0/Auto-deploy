@@ -3,6 +3,8 @@ import time
 import os
 import time
 import signal
+import configparser
+
 
 git_url=None
 project_dir=None #"/Users/kl/Volvo-API-playground" #None
@@ -12,6 +14,7 @@ started=False
 timeout=10
 # TODO: exception for config files for safety and pull safety warnings handling
 # and the pull stuff
+ExceptionFiles=[".auto-deploy","auto-deploy.config"]
 
 def date():
     return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -56,6 +59,7 @@ def Kill_program():
 def restart_program():
     kill_program()
     start_program()
+    
 
 def pull():
     # WIP
@@ -65,37 +69,8 @@ def pull():
     except Exception as e:
         print(f"An error occurred while pulling: {e}")
         return 1
-    
-
-try:
-    command("git version")
-    print("\033[32m[X]\033[90m Git found\033[0m")
-except FileNotFoundError:
-    print("Git executable not found in PATH.")
-except Exception as e:
-    print(f"An error occurred while checking for Git: {e}")
-    
-# loading config
-
-# git information
-#git remote -v
-res = command("git remote -v")
-print(res.stdout)
-
-for line in res.stdout.splitlines():
-    parts = line.split()
-    if len(parts) == 3 and parts[0] == "origin" and parts[2] == "(fetch)":
-        fetch_url = parts[1]
-        git_url = fetch_url
-        break
-    
-# .auto-deploy
-
-# auto-deply.config
-
-
-while True:
-    
+ 
+def checkForUpdates():
     # git fetch origin
     command("git fetch origin")
     # res = subprocess.run(
@@ -120,7 +95,64 @@ while True:
     #     check=True,
     # )
     print(res.stdout)
+
+try:
+    command("git version")
+    print("\033[32m[X]\033[90m Git found\033[0m")
+except FileNotFoundError:
+    print("Git executable not found in PATH.")
+except Exception as e:
+    print(f"An error occurred while checking for Git: {e}")
+    
+# loading config
+
+# git information
+#git remote -v
+res = command("git remote -v")
+print(res.stdout)
+
+for line in res.stdout.splitlines():
+    parts = line.split()
+    if len(parts) == 3 and parts[0] == "origin" and parts[2] == "(fetch)":
+        fetch_url = parts[1]
+        git_url = fetch_url
+        break
+    
+def configSet(config):
+    global project_dir,git_url,ExceptionFiles
+    project_dir = config.get("DEFAULT", "project_dir", fallback=".")
+    git_url = config.get("DEFAULT", "git_url", fallback=git_url)
+    ExceptionFiles+=config.get("DEFAULT", "ExceptionFiles", fallback="").split(",")
+    
+# .auto-deploy
+if os.path.exists("project_dir/.auto-deploy"):
+    config = configparser.ConfigParser()
+    config.read("project_dir/.auto-deploy")
+    configSet(config)
+    
+    
+# auto-deply.config
+if os.path.exists("./auto-deploy.config"):
+    config = configparser.ConfigParser()
+    config.read("./auto-deploy.config")
+    configSet(config)
+
+
+while True:
+    
+    checkForUpdates()
     if not started:
-        started=True
         start_program()
     time.sleep(60)
+except KeyboardInterrupt:
+    print("menu:")
+    print("1. Restart program")
+    print("2. Kill program")
+    print("3. Check for updates")
+    print("4. Exit")
+    u=int(input("Enter your choice: "))
+    if u==1:
+        restart_program()
+    elif u==2:
+        kill_program()
+    elif u==3:
