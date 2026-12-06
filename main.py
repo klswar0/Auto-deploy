@@ -1,11 +1,13 @@
 import subprocess
 import time
+import os
 
 git_url=None
-project_dir="/Users/kl/Volvo-API-playground" #None
+project_dir=None #"/Users/kl/Volvo-API-playground" #None
 
-PID=None
+process=None
 started=False
+timeout=10
 # TODO: exception for config files for safety and pull safety warnings handling
 # and the pull stuff
 
@@ -19,25 +21,36 @@ def command(cmd, capture_output=True, text=True, check=True):
         return res
 
 def start_program():
+    global process,started
     res = subprocess.Popen(
         ["uv", "run","uvicorn","main:app","--host","0.0.0.0","--port","8000"],
         cwd=project_dir,
         # stdout=subprocess.PIPE,
         # stderr=subprocess.STDOUT,
+        start_new_session=True,
         text=True,
     )
+    process = res
+    started=True
+    print("\033[43m\033[32m{date}\033[90m Program started\033[0m")
 
     
+def Kill_program():
+    if process is not None:
+        try:
+            sysProc=os.getpgid(process.pid)
+            os.killpg(sysProc, signal.SIGTERM)
+            process.wait(timeout=timeout)
+        except ProcessLookupError:
+            print("DEBBUG: Process not found")
+        except subprocess.TimeoutExpired:
+            print("DEBBUG: Process did not terminate in time, killing it")
+            os.killpg(sysProc, signal.SIGKILL)
+            process.wait()
 
 def restart_program():
-    if PID is not None:
-        #Kill the current process
-        pass
-    else:
-        #TODO try to search by name and kill it
-        pass
+    kill_program()
     start_program()
-    return 0
 
 def pull():
     # WIP
